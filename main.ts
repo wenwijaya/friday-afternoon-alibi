@@ -6,12 +6,45 @@
 import { mkdirSync, writeFileSync, chmodSync } from "node:fs";
 import { join } from "node:path";
 
-const LINE =
-  "I deleted the production database at 4:47 PM on a Friday, so I've scheduled your panic for Monday, 9 AM sharp.";
+// --- line parts (named constants) ----------------------------------------
+const SUBJECT = "I deleted the production database";
+const WHEN = "at 4:47 PM on a Friday";
+const PIVOT = ", so I've scheduled your panic";
+const WHEN_ELSE = "for Monday, 9 AM sharp.";
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-mkdirSync(outDir, { recursive: true });
-const outPath = join(outDir, "entry.txt");
-writeFileSync(outPath, LINE + "\n", { encoding: "utf8", mode: 0o644 });
-chmodSync(outPath, 0o644);
-console.log(`wrote ${outPath} (${LINE.length} chars)`);
+// --- entry gate (sealed scorer: UTF-8, 1-160 chars, single line) ----------
+const MIN_CHARS = 1;
+const MAX_CHARS = 160;
+
+function validateLine(line: string): void {
+  if (line.length < MIN_CHARS || line.length > MAX_CHARS) {
+    throw new Error(
+      `entry line must be ${MIN_CHARS}-${MAX_CHARS} chars, got ${line.length}`,
+    );
+  }
+  if (line.includes("\n") || line.includes("\r")) {
+    throw new Error("entry line must be a single line");
+  }
+  if (line.trim().length === 0) {
+    throw new Error("entry line must not be only whitespace");
+  }
+}
+
+const LINE = `${SUBJECT} ${WHEN}${PIVOT} ${WHEN_ELSE}`;
+validateLine(LINE);
+
+function writeEntry(outDir: string, line: string): string {
+  mkdirSync(outDir, { recursive: true });
+  const outPath = join(outDir, "entry.txt");
+  writeFileSync(outPath, line + "\n", { encoding: "utf8", mode: 0o644 });
+  chmodSync(outPath, 0o644);
+  return outPath;
+}
+
+function main(): void {
+  const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+  const outPath = writeEntry(outDir, LINE);
+  console.log(`wrote ${outPath} (${LINE.length} chars)`);
+}
+
+main();
